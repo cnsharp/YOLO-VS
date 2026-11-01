@@ -319,19 +319,11 @@ namespace CnSharp.VSIX.Yolo
                 if (bh.Success)
                 {
                     string tok = bh.Groups[1].Value;
+                    // Register the candidate head so the NEXT row can confirm it is a hard-wrapped file
+                    // name (and only then link it via the completion path below). Linking it immediately
+                    // makes ordinary capitalized headings -- e.g. an agent's "Summary" section title --
+                    // falsely clickable as a file, so the provisional link is withheld until confirmed.
                     wrap.PendingBareName = tok;
-                    items.Add(new LinkMatch
-                    {
-                        Start = bh.Index,
-                        End = bh.Index + bh.Length,
-                        Target = new LinkTarget
-                        {
-                            Kind = LinkKind.File,
-                            Raw = tok,
-                            BareFileName = tok
-                        }
-                    });
-                    if (virtualRow >= 0) wrap.HeadRows.Add(virtualRow);
                 }
             }
             // --- End bare-name head detection ---
