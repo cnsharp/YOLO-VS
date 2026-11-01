@@ -35,8 +35,8 @@ namespace CnSharp.VSIX.Yolo
         private Brush _fg = Brushes.Black;
         private Brush _muted = Brushes.Gray;
         private Brush _border = new SolidColorBrush(Color.FromRgb(0x3e, 0x3e, 0x42));
-        private Brush _badgeBg = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33));
-        private Brush _badgeFg = new SolidColorBrush(Color.FromRgb(0xFF, 0xC8, 0x4e));
+            private Brush _badgeBg = new SolidColorBrush(Color.FromRgb(0x33, 0x33, 0x33));
+            private Brush _badgeFg = new SolidColorBrush(Color.FromRgb(0x00, 0x7A, 0xCC)); // VS accent blue
         private Brush _warnFg = new SolidColorBrush(Color.FromRgb(0xf4, 0x87, 0x71));
 
         public ManageAgentsControl()
@@ -81,6 +81,8 @@ namespace CnSharp.VSIX.Yolo
                 bgc = Color.FromRgb(bg.R, bg.G, bg.B);
                 var fg = VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowTextColorKey);
                 fgc = Color.FromRgb(fg.R, fg.G, fg.B);
+                var link = VSColorTheme.GetThemedColor(EnvironmentColors.ControlLinkTextColorKey);
+                _badgeFg = new SolidColorBrush(Color.FromRgb(link.R, link.G, link.B)); // update-available badge tracks VS link blue
             }
             catch
             {
@@ -96,7 +98,6 @@ namespace CnSharp.VSIX.Yolo
             _cardBg = Shade(bgc, dark ? 16 : -10);     // cards sit slightly raised from the window
             _border = Shade(bgc, dark ? 40 : -34);
             _badgeBg = Shade(bgc, dark ? 30 : -22);     // secondary-button + badge surface
-            // _badgeFg (gold) and _warnFg (salmon) read on both themes; left as-is.
 
             Background = _bg;
             Toolbar.Background = _bg;
