@@ -257,9 +257,8 @@ This machine's VS2026 uses the v18 build target and resolves to **v18 assemblies
 
 ## 9. IntelliJ → VS module map (condensed from ARCHITECTURE.md)
 
-> ⚠️ **The porting upstream is on this machine**: the IntelliJ source is at **`Y:\Projects\IdeaProjects\yolo`**
-> (`Y:` is a share mount of the Mac home dir and may be disconnected). For any task "port X from the IDEA version", **look there first**,
-> or download from https://github.com/cnsharp/yolo
+> ⚠️ **The porting upstream is the IntelliJ plugin `YOLO (AI Agents Extender)`** (canonical source: GitHub **https://github.com/cnsharp/YOLO-IntelliJ**, `src/main/...`). For any task "port X from the IDEA version", **look there first**.
+> On the author's machine the Mac home is mounted at `Y:`, so the checkout is also reachable locally at **`Y:\Projects\Agent YOLO\YOLO-IntelliJ`** — **local-only path, not valid for other clones/CI**; use the GitHub URL anywhere else.
 > Don't rewrite from scratch, and don't ask the user "where is the source".
 >
 > | Upstream path | Content |
