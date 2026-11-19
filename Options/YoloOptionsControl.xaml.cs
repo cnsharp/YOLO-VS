@@ -149,6 +149,7 @@ namespace CnSharp.VSIX.Yolo
                 }
 
                 // Default agent selection removed: not part of the reference design.
+                SyncIconChooserEnabled();
                 SuppressSkipWarningBox.IsChecked = settings.SuppressSkipWarning;
                 SetStatus(string.Empty, false);
                 _ = RefreshInstalledAsync();
@@ -640,6 +641,18 @@ namespace CnSharp.VSIX.Yolo
                 e.Cancel = true;
         }
 
+        /// <summary>
+        /// The icon path field and Browse button are only usable for a selected custom (unlocked) tool —
+        /// with no selection, or a locked known agent whose icon is fixed, both stay disabled.
+        /// Mirrors the IntelliJ Settings page behavior: no free-form input, Browse-only, nothing to validate.
+        /// </summary>
+        private void SyncIconChooserEnabled()
+        {
+            bool enabled = AgentsGrid.SelectedItem is AgentRow row && !row.IsLocked;
+            IconPathBox.IsEnabled = enabled;
+            BrowseButton.IsEnabled = enabled;
+        }
+
         private void AgentsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (AgentsGrid.SelectedItem is AgentRow row)
@@ -652,6 +665,7 @@ namespace CnSharp.VSIX.Yolo
                 IconPathBox.Text = string.Empty;
                 IconPreview.Source = null;
             }
+            SyncIconChooserEnabled();
         }
 
         private void SetStatus(string text, bool warn)

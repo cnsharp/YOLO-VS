@@ -97,8 +97,8 @@
         <!-- Icon chooser for the selected custom tool -->
         <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,8,0,0">
             <Label Content="{x:Static local:Resources.Settings_IconForSelectedTool}" VerticalAlignment="Center"/>
-            <TextBox x:Name="IconPathBox" Width="320" VerticalAlignment="Center" IsReadOnly="True"/>
-            <Button x:Name="BrowseButton" Content="{x:Static local:Resources.Settings_Browse}" Width="80" Margin="8,0,0,0" Click="BrowseButton_Click"/>
+            <TextBox x:Name="IconPathBox" Width="320" VerticalAlignment="Center" IsReadOnly="True" IsEnabled="False"/>
+            <Button x:Name="BrowseButton" Content="{x:Static local:Resources.Settings_Browse}" Width="80" Margin="8,0,0,0" Click="BrowseButton_Click" IsEnabled="False"/>
             <Image x:Name="IconPreview" Width="20" Height="20" Margin="8,0,0,0"
                    VerticalAlignment="Center" Stretch="Uniform"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
