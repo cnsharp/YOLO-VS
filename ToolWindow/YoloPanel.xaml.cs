@@ -217,7 +217,7 @@ namespace CnSharp.VSIX.Yolo
             ApplyToggleVisuals();
 
             // Robot glyph for the Manage Agents entry (mirrors the IntelliJ tool-window dropdown).
-            ManageAgentsIcon.Source = AgentIconImage.FromPath("Resources/icons/robot.svg");
+            ManageAgentsIcon.Source = AgentIconImage.FromPath("Resources/icons/robot.svg", darkVariant: true);
 
             // Restore the last-used agent so the dropdown opens on it (falls back to the first
             // installed agent in LoadAgentsAsync when it is no longer available).
@@ -552,7 +552,7 @@ namespace CnSharp.VSIX.Yolo
             {
                 Id = ManageAgentsComboId,
                 Name = CnSharp.VSIX.Yolo.Resources.Manage_AgentListItem,
-                Icon = AgentIconImage.FromPath("Resources/icons/robot.svg")
+                Icon = AgentIconImage.FromPath("Resources/icons/robot.svg", darkVariant: true)
             });
 
             // Select the previously chosen agent (preserved across async refreshes); otherwise

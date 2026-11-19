@@ -282,7 +282,7 @@ namespace CnSharp.VSIX.Yolo
         // resolution-independent (never blurry) and every SVG feature renders with correct alpha.
         // Theme-aware glyphs: the SVG `currentColor` keyword resolves to black by default, which is
         // invisible on a dark VS theme — substitute it with the VS tool-window text colour so icons
-        // that use currentColor (e.g. the Manage Agents robot) follow the active theme.
+        // that still use currentColor follow the active theme.
         private static ImageSource? SvgToImage(string svg)
         {
             try
