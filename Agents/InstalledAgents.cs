@@ -149,9 +149,13 @@ namespace CnSharp.VSIX.Yolo
         /// <summary>
         /// Background rescan of every known/custom agent command. Updates the persisted cache
         /// only when the detected set actually changed, then invokes <paramref name="onChanged"/>
-        /// on the UI thread with the new set (the cache only notifies when the set actually changed).
+        /// on the UI thread with the new set.
+        /// <para><paramref name="forceNotify"/> makes the change notification fire even when the
+        /// installed set is unchanged — needed after a catalog hot-update, where agents may have
+        /// been added/removed from the list even though which CLIs are installed did not change.
+        /// Without it the dropdown could keep showing the pre-update agent set.</para>
         /// </summary>
-        public static void RescanCache(Action<HashSet<string>>? onChanged = null)
+        public static void RescanCache(Action<HashSet<string>>? onChanged = null, bool forceNotify = false)
         {
             System.Threading.Tasks.Task.Run(() =>
             {
@@ -166,7 +170,7 @@ namespace CnSharp.VSIX.Yolo
                         Persist(detected);
                     }
                 }
-                if (!changed) return;
+                if (!changed && !forceNotify) return;
 
                 var dt = Application.Current?.Dispatcher;
                 if (dt != null && !dt.CheckAccess())
@@ -187,11 +191,14 @@ namespace CnSharp.VSIX.Yolo
 
         private List<AgentConfig> _knownAgents = new List<AgentConfig>();
         private bool _isScanned;
+        private int _knownCatalogVersion = -1;
 
         /// <summary>Returns only the agents that are actually installed / runnable (cache-based).</summary>
         public List<AgentConfig> GetInstalledAgents()
         {
-            if (!_isScanned)
+            // Rebuild whenever the live catalog changed (hot-update landed). Otherwise a
+            // dropdown built before the catalog settled would keep the stale agent set.
+            if (!_isScanned || _knownCatalogVersion != AgentRegistry.CatalogVersion)
                 ScanAgents();
             return _knownAgents.Where(a => IsInstalled(a.Command)).ToList();
         }
@@ -206,6 +213,7 @@ namespace CnSharp.VSIX.Yolo
                     ScanNow();
             }
             _knownAgents = BuildAgentList();
+            _knownCatalogVersion = AgentRegistry.CatalogVersion;
             _isScanned = true;
             // Also kick a background refresh so a freshly-installed tool shows up without restart.
             RescanCache(_ => { });

@@ -232,6 +232,8 @@ namespace CnSharp.VSIX.Yolo
             // Keep the dropdown in sync with the cached installed set — when a background rescan
             // detects a change (e.g. a newly installed agent), repopulate without re-opening.
             InstalledAgents.CacheChanged += OnAgentCacheChanged;
+            // Catalog hot-update replaced the registry — rebuild the dropdown from the new list.
+            AgentRegistry.CatalogChanged += OnAgentCacheChanged;
 
             // Re-root the terminal(s) into the solution directory when a solution is opened
             // after the window already exists (VS loads solutions asynchronously).
@@ -819,6 +821,7 @@ namespace CnSharp.VSIX.Yolo
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             InstalledAgents.CacheChanged -= OnAgentCacheChanged;
+            AgentRegistry.CatalogChanged -= OnAgentCacheChanged;
             VSColorTheme.ThemeChanged -= OnVsThemeChanged;
             if (_dte != null)
             {

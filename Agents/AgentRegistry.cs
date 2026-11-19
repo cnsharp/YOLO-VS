@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CnSharp.VSIX.Yolo
 {
@@ -26,6 +27,9 @@ namespace CnSharp.VSIX.Yolo
         public string Url { get; set; } = string.Empty;
         public SkipEnvDef? SkipEnv { get; set; }
         public InstallSpec? Install { get; set; }
+        /// <summary>Vendor-lifecycle status from the remote v2 catalog
+        /// (active/maintaining/stale/closed/unknown). Bundled v1 entries omit it (= active).</summary>
+        public string Status { get; set; } = "active";
     }
 
     /// <summary>Optional environment variable injected at launch (for agents without a skip flag).</summary>
@@ -141,29 +145,76 @@ namespace CnSharp.VSIX.Yolo
 
     /// <summary>
     /// Loads agent metadata from the embedded <c>agents.json</c> resource and exposes
-    /// lookup helpers. Thread-safe: loaded once, immutable thereafter.
+    /// lookup helpers. The live catalog is a snapshot that the startup hot-update can
+    /// atomically replace; <see cref="CatalogChanged"/> notifies UI consumers to rebuild.
     /// </summary>
     public static class AgentRegistry
     {
         // Manifest resource name set explicitly in Yolo.csproj via LogicalName.
         private const string ResourceName = "CnSharp.VSIX.Yolo.agents.json";
 
-        /// <summary>All built-in agents, in the order declared in agents.json.</summary>
-        public static IReadOnlyList<AgentDef> All { get; } = Load();
+        private static readonly object _lock = new object();
 
-        private static readonly Dictionary<string, AgentDef> _byId =
-            All.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
+        /// <summary>Bundled catalog (embedded v1 resource), immutable. Merge base + fallback.</summary>
+        public static IReadOnlyList<AgentDef> Bundled { get; } = Load();
 
-        private static readonly Dictionary<string, AgentDef> _byCommand =
-            All.ToDictionary(a => ExecutableNames.BaseName(a.Command), StringComparer.OrdinalIgnoreCase);
+        private static IReadOnlyList<AgentDef> _all = Bundled;
+
+        /// <summary>All agents (bundled or hot-updated), in catalog order.</summary>
+        public static IReadOnlyList<AgentDef> All
+        {
+            get { lock (_lock) return _all; }
+        }
+
+        private static Dictionary<string, AgentDef> _byId =
+            Bundled.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
+
+        private static Dictionary<string, AgentDef> _byCommand =
+            Bundled.ToDictionary(a => ExecutableNames.BaseName(a.Command), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Fired after a successful hot-update so panels can rebuild their agent lists.</summary>
+        public static event Action? CatalogChanged;
+
+        /// <summary>
+        /// Monotonic counter bumped on every catalog replacement. Readers that cache a
+        /// derived agent list (e.g. InstalledAgents._knownAgents) compare against it to
+        /// detect that the catalog changed and rebuild — this guarantees they never keep
+        /// an agent set built from the pre-update catalog.
+        /// </summary>
+        private static int _catalogVersion;
+        public static int CatalogVersion { get { lock (_lock) return _catalogVersion; } }
+
+        /// <summary>Atomically replace the live catalog and rebuild the lookup maps.</summary>
+        public static void ReplaceAll(IReadOnlyList<AgentDef> list)
+        {
+            if (list == null || list.Count == 0) return;
+            var safe = list.ToList();
+            var byId = safe.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
+            var byCommand = safe.ToDictionary(a => ExecutableNames.BaseName(a.Command), StringComparer.OrdinalIgnoreCase);
+            lock (_lock)
+            {
+                _byId = byId;
+                _byCommand = byCommand;
+                _all = safe;
+                _catalogVersion++;
+            }
+            CatalogChanged?.Invoke();
+        }
+
+        /// <summary>Restore the bundled catalog (discard a hot-updated one).</summary>
+        public static void RestoreBundled() => ReplaceAll(Bundled);
 
         /// <summary>Lookup by id (case-insensitive).</summary>
-        public static AgentDef? ById(string id) =>
-            id != null && _byId.TryGetValue(id, out var a) ? a : null;
+        public static AgentDef? ById(string id)
+        {
+            lock (_lock) return id != null && _byId.TryGetValue(id, out var a) ? a : null;
+        }
 
         /// <summary>Lookup by command base name (case-insensitive).</summary>
-        public static AgentDef? ByCommand(string command) =>
-            command != null && _byCommand.TryGetValue(ExecutableNames.BaseName(command), out var a) ? a : null;
+        public static AgentDef? ByCommand(string command)
+        {
+            lock (_lock) return command != null && _byCommand.TryGetValue(ExecutableNames.BaseName(command), out var a) ? a : null;
+        }
 
         /// <summary>Lookup by command base name first, then by id — matching how skip-flag resolution is keyed.</summary>
         public static AgentDef? Lookup(string key) => ByCommand(key) ?? ById(key);
@@ -203,7 +254,34 @@ namespace CnSharp.VSIX.Yolo
                     return Array.Empty<AgentDef>();
 
                 using var reader = new StreamReader(stream);
-                var list = JsonConvert.DeserializeObject<List<AgentDef>>(reader.ReadToEnd());
+                return ParseCatalog(reader.ReadToEnd());
+            }
+            catch
+            {
+                return Array.Empty<AgentDef>();
+            }
+        }
+
+        /// <summary>
+        /// Parse a catalog body: a legacy v1 flat array, or the v2 envelope
+        /// <c>{schemaVersion, updatedAt, agents}</c> (v2 requires schemaVersion == 2).
+        /// Extra v2 fields on each agent are ignored by JsonConvert. Returns empty on
+        /// unrecognised input.
+        /// </summary>
+        public static IReadOnlyList<AgentDef> ParseCatalog(string raw)
+        {
+            try
+            {
+                var root = Newtonsoft.Json.Linq.JToken.Parse(raw);
+                JArray? arr = null;
+                if (root is JArray ja)
+                    arr = ja;
+                else if (root is JObject jo &&
+                         jo["schemaVersion"]?.Type == JTokenType.Integer && (int)jo["schemaVersion"]! == 2 &&
+                         jo["agents"] is JArray agents)
+                    arr = agents;
+                if (arr == null) return Array.Empty<AgentDef>();
+                var list = JsonConvert.DeserializeObject<List<AgentDef>>(arr.ToString());
                 return list ?? (IReadOnlyList<AgentDef>)Array.Empty<AgentDef>();
             }
             catch

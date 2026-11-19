@@ -30,6 +30,12 @@ namespace CnSharp.VSIX.Yolo
             await base.InitializeAsync(cancellationToken, progress);
             Instance = this;
 
+            // Startup catalog hot-update: show the cached catalog instantly, then
+            // fetch/merge the official catalog on a background thread. The registry
+            // fires CatalogChanged when it lands so open panels rebuild their lists.
+            AgentCatalogUpdater.LoadCached();
+            AgentCatalogUpdater.RefreshOnStartup();
+
             // Register the "View ▸ Other Windows ▸ YOLO" command (toggles the tool window).
             await YoloToolWindowCommand.InitializeAsync(this);
 

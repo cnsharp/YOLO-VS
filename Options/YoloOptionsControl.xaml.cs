@@ -46,11 +46,13 @@ namespace CnSharp.VSIX.Yolo
             Loaded += (_, _) =>
             {
                 InstalledAgents.CacheChanged += OnAgentCacheChanged;
+                AgentRegistry.CatalogChanged += OnCatalogChanged;
                 AgentUpdateChecker.AddListener(OnUpdateResultsChanged);
             };
             Unloaded += (_, _) =>
             {
                 InstalledAgents.CacheChanged -= OnAgentCacheChanged;
+                AgentRegistry.CatalogChanged -= OnCatalogChanged;
                 AgentUpdateChecker.RemoveListener(OnUpdateResultsChanged);
             };
         }
@@ -58,6 +60,15 @@ namespace CnSharp.VSIX.Yolo
         private void OnAgentCacheChanged()
         {
             ApplyInstalledFromCache();
+        }
+
+        /// <summary>CatalogChanged fires on a background thread — marshal the grid rebuild to the UI thread.</summary>
+        private void OnCatalogChanged()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!_loading) LoadFromSettings();
+            }));
         }
 
         private void OnUpdateResultsChanged()
@@ -228,6 +239,12 @@ namespace CnSharp.VSIX.Yolo
             settings.SuppressSkipWarning = SuppressSkipWarningBox.IsChecked == true;
 
             settings.Save();
+
+            // Custom tools were added/removed/edited. Rebuild the installed detection
+            // cache and FORCE a change notification so the tool-window dropdown reloads
+            // its agent list (BuildAgentList merges settings.CustomTools) even when the
+            // set of installed CLIs itself did not change.
+            InstalledAgents.RescanCache(forceNotify: true);
         }
 
         // ── Installed (PATH) detection ──────────────────────────────

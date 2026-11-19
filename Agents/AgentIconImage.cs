@@ -35,13 +35,41 @@ namespace CnSharp.VSIX.Yolo
             new Dictionary<string, ImageSource?>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
+        /// Drop cached ImageSources so the next GetIcon re-reads from disk. Called after a
+        /// catalog hot-update downloads new icons, so a glyph previously resolved as the
+        /// default (before its file existed) is re-resolved to the real icon.
+        /// </summary>
+        public static void ClearCache()
+        {
+            lock (Cache) Cache.Clear();
+        }
+
+        /// <summary>
         /// Resolve an agent's icon by id (reads the agents.json icon spec).
         /// <paramref name="darkVariant"/> opts in to the theme-specific <c>_dark</c> twin, and is only
         /// correct for chrome that follows the VS theme (the tool-window panel). The Options page is a
         /// plain WPF control on a light background, so it must keep the light icon.
         /// </summary>
-        public static ImageSource? GetIcon(string agentId, bool darkVariant = false) =>
-            Resolve(AgentRegistry.IconFor(agentId), darkVariant);
+        public static ImageSource? GetIcon(string agentId, bool darkVariant = false)
+        {
+            var spec = AgentRegistry.IconFor(agentId);
+            // Hot-update cached icons live in %LocalAppData%\YoloVS\icons\agents. Prefer a
+            // cached file for this agent when present (e.g. a newly added agent whose icon
+            // is not bundled), otherwise fall back to the registry's embedded spec.
+            if (!string.IsNullOrWhiteSpace(spec))
+            {
+                var name = Path.GetFileName(spec);
+                var cacheDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "YoloVS", "icons", "agents");
+                foreach (var candidate in new[] { name, Path.ChangeExtension(name, ".png"), Path.ChangeExtension(name, ".svg") })
+                {
+                    var file = Path.Combine(cacheDir, candidate);
+                    if (File.Exists(file)) return Resolve(file, darkVariant);
+                }
+            }
+            return Resolve(spec, darkVariant);
+        }
 
         /// <summary>
         /// Generic terminal glyph used for plain-shell sessions (no agent). Drawn as a vector

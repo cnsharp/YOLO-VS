@@ -50,6 +50,7 @@ namespace CnSharp.VSIX.Yolo
             ApplyVsTheme();
             AgentUpdateChecker.AddListener(OnUpdateResultsChanged);
             InstalledAgents.CacheChanged += OnAgentCacheChanged;
+            AgentRegistry.CatalogChanged += OnAgentCacheChanged;
             // Show cached versions immediately (cache-first), then refresh from the background scan.
             AgentUpdateChecker.Seed();
             Rebuild();
@@ -64,6 +65,7 @@ namespace CnSharp.VSIX.Yolo
             _shutdown = true;
             AgentUpdateChecker.RemoveListener(OnUpdateResultsChanged);
             InstalledAgents.CacheChanged -= OnAgentCacheChanged;
+            AgentRegistry.CatalogChanged -= OnAgentCacheChanged;
         }
 
         // ── theming ───────────────────────────────────────────────

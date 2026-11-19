@@ -96,6 +96,13 @@ namespace CnSharp.VSIX.Yolo
         public List<string> CachedInstalledCommands { get; set; } = new List<string>();
 
         /// <summary>
+        /// ETag of the last successfully fetched remote agent catalog, used as If-None-Match
+        /// on the next startup so an unchanged catalog returns 304 and skips a full download.
+        /// </summary>
+        [XmlAttribute("catalogEtag")]
+        public string CatalogEtag { get; set; } = string.Empty;
+
+        /// <summary>
         /// Persisted last-known latest versions, keyed by lower-cased command base name. Seeded into
         /// AgentUpdateChecker on startup so the Options page shows a version immediately (cache-first)
         /// before the next network probe lands; refreshed after every scan.
