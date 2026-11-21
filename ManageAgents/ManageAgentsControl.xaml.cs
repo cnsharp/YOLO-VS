@@ -204,6 +204,10 @@ namespace CnSharp.VSIX.Yolo
             // declare no install/version spec, so exclude any agent without one.
             var defs = AgentRegistry.All
                 .Where(def => def.Install != null)
+                // A closed (terminal) agent that is not installed locally is hidden;
+                // stage A already removes it, this also covers a stale cache. An
+                // installed one is kept and shows a status flag in BuildCard.
+                .Where(def => !IsClosed(def) || InstalledAgents.IsInstalled(def.Command))
                 .OrderByDescending(def => InstalledAgents.IsInstalled(def.Command))
                 .ThenBy(def => def.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -239,6 +243,10 @@ namespace CnSharp.VSIX.Yolo
                 ? CnSharp.VSIX.Yolo.Resources.Manage_Checking
                 : CnSharp.VSIX.Yolo.Resources.Manage_CheckUpdates;
         }
+
+        /// <summary>closed is the single terminal lifecycle state (discontinued / offline).</summary>
+        private static bool IsClosed(AgentDef def) =>
+            string.Equals(def.Status, "closed", StringComparison.OrdinalIgnoreCase);
 
         private Border BuildCard(AgentDef def)
         {
@@ -308,6 +316,26 @@ namespace CnSharp.VSIX.Yolo
                 };
                 DockPanel.SetDock(badge, Dock.Right);
                 head.Children.Add(badge);
+            }
+            // Status flag: an installed `closed` agent is kept but marked as discontinued.
+            if (IsClosed(def) && installed)
+            {
+                var flag = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromRgb(0x5A, 0x3A, 0x00)),
+                    CornerRadius = new CornerRadius(3),
+                    Padding = new Thickness(6, 2, 6, 2),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                flag.Child = new TextBlock
+                {
+                    Text = CnSharp.VSIX.Yolo.Resources.Manage_StatusClosed,
+                    Foreground = new SolidColorBrush(Colors.White),
+                    FontSize = 11
+                };
+                DockPanel.SetDock(flag, Dock.Right);
+                head.Children.Add(flag);
             }
             grid.Children.Add(head);
             Grid.SetRow(head, 0);

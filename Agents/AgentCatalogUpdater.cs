@@ -28,8 +28,11 @@ namespace CnSharp.VSIX.Yolo
             "https://raw.githubusercontent.com/cnsharp/Agent-YOLO/main/resources/icons/agents/";
         private const int MaxBodyBytes = 2 * 1024 * 1024;
 
+        /// <summary>`closed` is the single terminal state (discontinued / offline).
+        /// stale / maintaining describe development pace, not end-of-life —
+        /// see Meta/meta/CATALOG_MERGE.md.</summary>
         private static readonly HashSet<string> Outdated =
-            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "stale", "maintaining", "closed" };
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "closed" };
         private static readonly HashSet<string> KnownStatus =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "active", "maintaining", "stale", "closed", "unknown" };
         private static readonly Regex IdRe = new Regex("^[a-z][a-z0-9-]*$");

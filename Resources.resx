@@ -316,6 +316,9 @@
   <data name="Manage_UpdateAvailable" xml:space="preserve">
     <value>Update available</value>
   </data>
+  <data name="Manage_StatusClosed" xml:space="preserve">
+    <value>Discontinued</value>
+  </data>
   <data name="Manage_CurrentVersion" xml:space="preserve">
     <value>Current version</value>
   </data>

@@ -28,8 +28,21 @@ namespace CnSharp.VSIX.Yolo
         public SkipEnvDef? SkipEnv { get; set; }
         public InstallSpec? Install { get; set; }
         /// <summary>Vendor-lifecycle status from the remote v2 catalog
-        /// (active/maintaining/stale/closed/unknown). Bundled v1 entries omit it (= active).</summary>
+        /// (active/maintaining/stale/closed/unknown). Bundled v1 entries omit it (= active).
+        /// `closed` is the single terminal state (discontinued / offline).</summary>
         public string Status { get; set; } = "active";
+        /// <summary>Whether this registry's install path works on each OS (v2, Meta/AGENTS.md §4).</summary>
+        public PlatformSupport? PlatformSupport { get; set; }
+        /// <summary>UTC+0 (…Z) timestamp of the agent's most recent upstream release (v2).</summary>
+        public string LastReleaseAt { get; set; } = string.Empty;
+    }
+
+    /// <summary>Whether this registry's install path works on each OS (v2).</summary>
+    public sealed class PlatformSupport
+    {
+        public string? Darwin { get; set; }
+        public string? Win32 { get; set; }
+        public string? Linux { get; set; }
     }
 
     /// <summary>Optional environment variable injected at launch (for agents without a skip flag).</summary>
@@ -184,11 +197,19 @@ namespace CnSharp.VSIX.Yolo
         private static int _catalogVersion;
         public static int CatalogVersion { get { lock (_lock) return _catalogVersion; } }
 
+        /// <summary>Visual Studio runs on Windows only: drop an entry solely when its
+        /// <c>platformSupport.win32</c> is explicitly "unsupported". A missing
+        /// PlatformSupport (legacy v1 entries / user-defined overrides) and "viaWsl"
+        /// (win32 through WSL) are kept. See Meta/meta/CATALOG_MERGE.md stage A guards.</summary>
+        public static bool IsSupportedOnThisOs(AgentDef def) =>
+            def.PlatformSupport?.Win32 != "unsupported";
+
         /// <summary>Atomically replace the live catalog and rebuild the lookup maps.</summary>
         public static void ReplaceAll(IReadOnlyList<AgentDef> list)
         {
             if (list == null || list.Count == 0) return;
-            var safe = list.ToList();
+            var safe = list.Where(IsSupportedOnThisOs).ToList();
+            if (safe.Count == 0) return;
             var byId = safe.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
             var byCommand = safe.ToDictionary(a => ExecutableNames.BaseName(a.Command), StringComparer.OrdinalIgnoreCase);
             lock (_lock)
@@ -254,7 +275,7 @@ namespace CnSharp.VSIX.Yolo
                     return Array.Empty<AgentDef>();
 
                 using var reader = new StreamReader(stream);
-                return ParseCatalog(reader.ReadToEnd());
+                return ParseCatalog(reader.ReadToEnd()).Where(IsSupportedOnThisOs).ToList();
             }
             catch
             {

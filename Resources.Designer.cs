@@ -835,6 +835,15 @@ namespace CnSharp.VSIX.Yolo {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Discontinued.
+        /// </summary>
+        public static string Manage_StatusClosed {
+            get {
+                return ResourceManager.GetString("Manage_StatusClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Current version.
         /// </summary>
         public static string Manage_CurrentVersion {
