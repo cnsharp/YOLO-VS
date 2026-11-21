@@ -84,6 +84,12 @@ namespace CnSharp.VSIX.Yolo
         private static readonly Brush Red  = new SolidColorBrush(Color.FromRgb(0xDB, 0x3B, 0x4B));
         private static readonly Brush Green = new SolidColorBrush(Color.FromRgb(0x2E, 0xA0, 0x43));
 
+        // Theme-derived defaults for the CLI surface. Re-applied to every open session on a
+        // theme change, and to each new session as it is created. Explicit ANSI colors stay fixed.
+        private int _terminalBg = 0x0C0C0C;
+        private int _terminalFg = 0xCCCCCC;
+        private bool _terminalDark = true;
+
         /// <summary>
         /// Re-reads the active VS theme colours and pushes them into the named brushes declared
         /// in YoloPanel.xaml. Because the XAML binds to those brushes via DynamicResource, every
@@ -107,8 +113,6 @@ namespace CnSharp.VSIX.Yolo
                 var listHover   = ToMedia(VSColorTheme.GetThemedColor(CommonControlsColors.ComboBoxListItemBackgroundHoverColorKey));
                 var listHoverFg = ToMedia(VSColorTheme.GetThemedColor(CommonControlsColors.ComboBoxListItemTextHoverColorKey));
 
-                // The terminal itself is a real console (its own ANSI colours) and is deliberately
-                // left untouched — only the WPF chrome around it follows the theme.
                 SetBrush("PanelBg", bg);
                 SetBrush("ToolbarBg", bg);
                 SetBrush("TabBg", bg);
@@ -120,6 +124,17 @@ namespace CnSharp.VSIX.Yolo
                 // Terminal-tab chrome. Derive a dark/light palette from the panel background
                 // luminance so the active tab is never white-on-white (or black-on-black).
                 bool isDark = (bg.R + bg.G + bg.B) / 3 < 128;
+
+                // The CLI surface follows the same theme instead of staying a fixed dark block.
+                // Only uncoloured cells use these defaults; explicit ANSI colors keep their fixed
+                // console palette (a real console's colors are independent of the WPF theme).
+                _terminalBg = (bg.R << 16) | (bg.G << 8) | bg.B;
+                _terminalFg = (fg.R << 16) | (fg.G << 8) | fg.B;
+                _terminalDark = isDark;
+                TerminalPalette.SetDefaultColors(_terminalBg, _terminalFg);
+                foreach (var session in _sessions)
+                    session.View?.ApplyTerminalTheme(_terminalBg, _terminalFg, isDark);
+
                 SetBrush("TabActiveBg", isDark ? Color.FromRgb(0x1e, 0x1e, 0x1e) : Colors.White);
                 SetBrush("TabInactiveBg", isDark ? Color.FromRgb(0x2d, 0x2d, 0x2d) : Color.FromRgb(0xe6, 0xe6, 0xe6));
                 SetBrush("TabFgActive", fg);
@@ -365,6 +380,7 @@ namespace CnSharp.VSIX.Yolo
         {
             ThreadHelper.ThrowIfNotOnUIThread();
             var view = new WpfTerminalView();
+            view.ApplyTerminalTheme(_terminalBg, _terminalFg, _terminalDark);
             var terminal = new ConPtyTerminal(view);
             string? solutionDir = GetSolutionDirectory();
             terminal.WorkingDirectory = solutionDir;

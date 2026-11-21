@@ -407,9 +407,30 @@ namespace CnSharp.VSIX.Yolo
             try
             {
                 const int size = 96; // settings thumbnail; crisp enough after desaturation
+                var drawing = di.Drawing;
+
+                // Fit the drawing's own coordinate space into the square thumbnail. Without this
+                // <see cref="DrawingContext.DrawDrawing"/> renders at the SVG's native units, so an
+                // icon whose viewBox is 24 / 120 / 1200 lands in the top-left corner at a fraction
+                // of the bitmap (or is cropped outright) and then shrinks to a few pixels once the
+                // 96-px bitmap is shown in the small settings cell — the "can't see the icon" bug.
+                var bounds = drawing.Bounds;
+                double scale = bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0
+                    ? 1.0
+                    : size / Math.Max(bounds.Width, bounds.Height);
+
                 var visual = new DrawingVisual();
                 using (var dc = visual.RenderOpen())
-                    dc.DrawDrawing(di.Drawing);
+                {
+                    // Map bounds.TopLeft -> (0,0) and scale so the longer side fills the thumbnail.
+                    dc.PushTransform(new MatrixTransform(
+                        scale, 0,
+                        0, scale,
+                        -bounds.X * scale, -bounds.Y * scale));
+                    dc.DrawDrawing(drawing);
+                    dc.Pop();
+                }
+
                 var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
                 rtb.Render(visual);
                 rtb.Freeze();

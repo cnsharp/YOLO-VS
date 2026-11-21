@@ -43,8 +43,10 @@
           <CommandName>YoloToolWindowCommand</CommandName>
         </Strings>
       </Button>
+      <!-- cmdidManageAgents is defined here but intentionally NOT placed on a menu (no <Parent>):
+           the command must exist so Ctrl+W, A and the panel's "Manage Agents" entry can route to
+           it, while keeping it out of the View menu (it duplicates the panel dropdown entry). -->
       <Button guid="guidYoloCmdSet" id="cmdidManageAgents" priority="0x0110" type="Button">
-        <Parent guid="guidYoloCmdSet" id="IDG_YOLO_VIEW" />
         <Icon guid="guidImages" id="bmpYolo" />
         <Strings>
           <ButtonText>Manage Agents</ButtonText>

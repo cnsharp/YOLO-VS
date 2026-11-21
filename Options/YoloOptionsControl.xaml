@@ -54,7 +54,7 @@
                     <DataGridTemplateColumn Header="{x:Static local:Resources.Settings_Col_Icon}" Width="48" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Image Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                <Image Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        RenderOptions.BitmapScalingMode="HighQuality">
                                     <Image.Source>
                                         <MultiBinding Converter="{StaticResource AgentIconInstalled}">
@@ -72,7 +72,6 @@
                     <DataGridTextColumn Header="{x:Static local:Resources.Settings_Col_BaseArgs}" Width="120" Binding="{Binding BaseArgs, UpdateSourceTrigger=PropertyChanged}"/>
                     <DataGridTextColumn Header="{x:Static local:Resources.Settings_Col_SkipFlag}" Width="200" Binding="{Binding SkipFlag, UpdateSourceTrigger=PropertyChanged}"/>
                     <DataGridTextColumn Header="{x:Static local:Resources.Settings_Col_ResumeFlag}" Width="120" Binding="{Binding ResumeFlag, UpdateSourceTrigger=PropertyChanged}"/>
-                    <DataGridTextColumn Header="{x:Static local:Resources.Settings_Col_IconPath}" Width="240" Binding="{Binding IconPath, UpdateSourceTrigger=PropertyChanged}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

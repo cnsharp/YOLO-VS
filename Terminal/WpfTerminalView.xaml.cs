@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.VisualStudio.Shell;
 
@@ -59,6 +60,20 @@ namespace CnSharp.VSIX.Yolo
 
         public int Columns => Screen.Columns;
         public int Rows => Screen.Rows;
+
+        /// <summary>
+        /// Applies the active VS theme to this terminal's default background/foreground and link
+        /// accent. Called from YoloPanel both for new sessions and on ThemeChanged. Explicit ANSI
+        /// colors are intentionally untouched (real-console colors are theme-independent).
+        /// </summary>
+        public void ApplyTerminalTheme(int background, int foreground, bool isDark)
+        {
+            TerminalPalette.SetDefaultColors(background, foreground);
+            Screen.ApplyTheme(background, foreground, isDark);
+            if (Resources["TerminalBg"] is SolidColorBrush brush)
+                brush.Color = Color.FromRgb(
+                    (byte)(background >> 16), (byte)(background >> 8), (byte)background);
+        }
 
         /// <summary>The link filter that paints + hit-tests clickable spans on the screen.</summary>
         public YoloLinkFilters? LinkFilter

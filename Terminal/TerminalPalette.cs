@@ -7,8 +7,19 @@ namespace CnSharp.VSIX.Yolo
     /// </summary>
     internal static class TerminalPalette
     {
-        public const int DefaultForeground = 0xCCCCCC;
-        public const int DefaultBackground = 0x0C0C0C;
+        // The default (non-SGR) cell colors follow the active VS theme so the CLI surface blends
+        // with the tool window chrome instead of being a fixed dark blob. Explicit ANSI colors
+        // stay on the fixed Campbell scheme — a real console's colors are independent of the
+        // WPF theme, so only the uncoloured majority of CLI output is re-themed.
+        public static int DefaultForeground { get; private set; } = 0xCCCCCC;
+        public static int DefaultBackground { get; private set; } = 0x0C0C0C;
+
+        /// <summary>Sets the theme-dependent default cell colors (RGB ints).</summary>
+        public static void SetDefaultColors(int background, int foreground)
+        {
+            DefaultBackground = background;
+            DefaultForeground = foreground;
+        }
 
         private static readonly int[] Base16 =
         {

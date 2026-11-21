@@ -132,7 +132,7 @@ TerminalDemo/                      # Standalone headless test program, excluded 
 4. **Do not delete the `Links/` directory.** The user explicitly said "Links is spare" — even though it is not currently wired into the main flow.
 5. **`<Assets>` in `source.extension.vsixmanifest` MUST be a top-level sibling of `<Metadata>`**, not nested inside it.
 6. **UI colors MUST follow the VS theme**: use `EnvironmentColors` + `VSColorTheme.GetThemedColor(...)`, write into a named `SolidColorBrush`, bind in XAML with `DynamicResource`, and refresh on `VSColorTheme.ThemeChanged`.
-   **The only exception**: the ConPTY terminal surface itself must keep fixed console colors (ANSI colors are independent of the WPF theme).
+   **Terminal nuance**: the CLI's **default (no-SGR) background/foreground** now follow the VS theme too (driven from `ToolWindowBackgroundColorKey`/`ToolWindowTextColorKey` via `YoloPanel.ApplyVsTheme` → `WpfTerminalView.ApplyTerminalTheme` → `TerminalSurface.ApplyTheme`). **Explicit ANSI/xterm colors stay fixed** (real-console colors are theme-independent) — do not "fix" them to follow the theme.
 7. **Threading**: before touching COM such as `DTE` / `IVsWindowFrame` / `IVsUIShell` / `Events`, you MUST `ThreadHelper.ThrowIfNotOnUIThread()`. Command registration (`AddCommand`) must also run on the UI thread. The build must have **0 VSTHRD0xx warnings**.
 8. **Path conventions**: use forward slashes `/` in Bash commands in the repo; pass backslashes `\` to native Windows tools (VSCT.exe, CreateExpInstance.exe), otherwise you get "The given path's format is not supported".
 9. **A priority command target must answer `OLECMDERR_E_NOTSUPPORTED`, never `E_NOTIMPL`.** → §6.8

@@ -18,8 +18,8 @@ namespace CnSharp.VSIX.Yolo
         private readonly Dictionary<int, Brush> _brushes = new Dictionary<int, Brush>();
         private readonly Typeface _regular;
         private readonly Typeface _bold;
-        private readonly Brush _defaultBg;
-        private readonly Brush _defaultFg;
+        private Brush _defaultBg;
+        private Brush _defaultFg;
         private readonly Brush _cursorBrush;
         // Text selection. The grid is drawn (no real text elements), so a selection is tracked per cell in
         // virtual-row/column coordinates and painted as a semi-transparent highlight; copying reads the row text.
@@ -30,8 +30,8 @@ namespace CnSharp.VSIX.Yolo
         // Link detection + render cache. The link filter is supplied by the tool window; painted
         // links and clicked links both come from it, so they can never disagree. Results are cached
         // per emulator version so a chatty TUI does not re-run the regexes on every repaint.
-        private readonly Brush _linkBrush;
-        private readonly Pen _linkPen;
+        private Brush _linkBrush;
+        private Pen _linkPen;
         private YoloLinkFilters? _linkFilter;
         // Guards against linking text the user typed into the terminal (echoed back by the shell) —
         // only the agent's own output should become clickable. Fed by WpfTerminalView.
@@ -131,14 +131,12 @@ namespace CnSharp.VSIX.Yolo
             _defaultFg = Freeze(TerminalPalette.DefaultForeground);
             _cursorBrush = Freeze(0xAEAFAD);
 
-            // Semi-transparent highlight for the terminal text selection (fixed colour — the terminal surface
-            // is the documented exception to the VS-theme rule, AGENTS.md §5.6).
+            // Semi-transparent highlight for the terminal text selection. Fixed colour: it is painted
+            // over the glyphs and stays legible on both light and dark chrome.
             _selectionBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x56, 0x9C, 0xD6));
             _selectionBrush.Freeze();
 
-            // Fixed console-style link colour. The terminal surface is the documented exception to the
-            // VS-theme rule (AGENTS.md §5.6), so links are intentionally NOT themed — they must stay
-            // legible regardless of the surrounding chrome theme.
+            // Link colour; re-pointed by ApplyTheme so it stays legible on light chrome too.
             _linkBrush = Freeze(0x4FC1FF);
             _linkPen = new Pen(_linkBrush, 1);
             _linkPen.Freeze();
@@ -150,6 +148,22 @@ namespace CnSharp.VSIX.Yolo
             // Tracks text the user types into the terminal so the input line is never hyperlinked
             // (AGENTS.md: port of the IntelliJ TypedInputGuard). Fed by WpfTerminalView.Send.
             _typedGuard = new TypedInputGuard();
+        }
+
+        /// <summary>
+        /// Re-binds the theme-dependent default cell colors and the link accent when the VS theme
+        /// changes. Only cells with no explicit SGR color use these (the uncoloured majority of CLI
+        /// output); ANSI-coloured cells keep their fixed console palette, so they are left alone.
+        /// </summary>
+        public void ApplyTheme(int background, int foreground, bool isDark)
+        {
+            _defaultBg = Freeze(background);
+            _defaultFg = Freeze(foreground);
+            // The fixed cyan link colour is too pale on light chrome — use VS's link blue there.
+            _linkBrush = Freeze(isDark ? 0x4FC1FF : 0x0063B1);
+            _linkPen = new Pen(_linkBrush, 1);
+            _linkPen.Freeze();
+            InvalidateVisual();
         }
 
         /// <summary>
