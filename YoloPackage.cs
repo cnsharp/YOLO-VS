@@ -11,7 +11,7 @@ namespace CnSharp.VSIX.Yolo
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [Guid(Constants.PackageGuid)]
     [ProvideToolWindow(typeof(YoloToolWindowPane), Style = VsDockStyle.Tabbed,
-                       Window = ToolWindowGuids80.SolutionExplorer)]
+                       Window = ToolWindowGuids80.SolutionExplorer, Width = 560)]
     // Manage Agents tool window, docked tabbed alongside the YOLO panel.
     [ProvideToolWindow(typeof(ManageAgentsToolWindowPane), Style = VsDockStyle.Tabbed,
                        Window = Constants.ToolWindowGuid)]
