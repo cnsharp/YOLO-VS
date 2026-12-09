@@ -40,6 +40,16 @@ namespace CnSharp.VSIX.Yolo
         private readonly Dictionary<int, string?> _rowTextCache = new Dictionary<int, string?>();
         private readonly Dictionary<int, List<LinkMatch>?> _rowLinkCache = new Dictionary<int, List<LinkMatch>?>();
 
+        // Fixed UI colours. The default fg/bg and the link accent are theme-driven and set in
+        // ApplyTheme; these are the constants that never change with the VS theme.
+        private const int CursorColor = 0xAEAFAD;
+        private const byte SelectionAlpha = 0x40;
+        private const byte SelectionRed = 0x56;
+        private const byte SelectionGreen = 0x9C;
+        private const byte SelectionBlue = 0xD6;
+        private const int LinkColorDarkTheme = 0x4FC1FF;
+        private const int LinkColorLightTheme = 0x0063B1;
+
         private readonly StringBuilder _run = new StringBuilder();
         private readonly Dictionary<char, double> _advanceCache = new Dictionary<char, double>();
 
@@ -129,15 +139,16 @@ namespace CnSharp.VSIX.Yolo
 
             _defaultBg = Freeze(TerminalPalette.DefaultBackground);
             _defaultFg = Freeze(TerminalPalette.DefaultForeground);
-            _cursorBrush = Freeze(0xAEAFAD);
+            _cursorBrush = Freeze(CursorColor);
 
             // Semi-transparent highlight for the terminal text selection. Fixed colour: it is painted
             // over the glyphs and stays legible on both light and dark chrome.
-            _selectionBrush = new SolidColorBrush(Color.FromArgb(0x40, 0x56, 0x9C, 0xD6));
+            _selectionBrush = new SolidColorBrush(Color.FromArgb(
+                SelectionAlpha, SelectionRed, SelectionGreen, SelectionBlue));
             _selectionBrush.Freeze();
 
             // Link colour; re-pointed by ApplyTheme so it stays legible on light chrome too.
-            _linkBrush = Freeze(0x4FC1FF);
+            _linkBrush = Freeze(LinkColorDarkTheme);
             _linkPen = new Pen(_linkBrush, 1);
             _linkPen.Freeze();
 
@@ -160,7 +171,7 @@ namespace CnSharp.VSIX.Yolo
             _defaultBg = Freeze(background);
             _defaultFg = Freeze(foreground);
             // The fixed cyan link colour is too pale on light chrome — use VS's link blue there.
-            _linkBrush = Freeze(isDark ? 0x4FC1FF : 0x0063B1);
+            _linkBrush = Freeze(isDark ? LinkColorDarkTheme : LinkColorLightTheme);
             _linkPen = new Pen(_linkBrush, 1);
             _linkPen.Freeze();
             InvalidateVisual();
@@ -488,6 +499,25 @@ namespace CnSharp.VSIX.Yolo
                 _rowLinkCache.Clear();
                 _linkCacheVersion = Emulator.Version;
             }
+        }
+
+        /// <summary>
+        /// All scrollback plus the visible screen as plain text, one line per terminal row
+        /// with trailing blanks trimmed. Used by Ctrl+G to dump the terminal into an editor,
+        /// since VS owns Ctrl+A and cannot select-all inside the terminal.
+        /// </summary>
+        public string GetAllText()
+        {
+            var sb = new StringBuilder();
+            for (int v = 0; v < Emulator.TotalRows; v++)
+            {
+                string row = BuildRowText(v);
+                int len = row.Length;
+                while (len > 0 && row[len - 1] == ' ') len--;
+                if (len > 0) sb.Append(row, 0, len);
+                sb.Append('\n');
+            }
+            return sb.ToString();
         }
 
         private string BuildRowText(int vRow)
